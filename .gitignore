@@ -8,6 +8,9 @@ CMakeScripts/
 # === Директории с копипастом для сравнения эффективности контейнеров ===
 comparasion/
 
+# === Входные данные для проверки графов ===
+graphs/
+
 # === Файлы, генерируемые CMake ===
 CMakeCache.txt
 cmake_install.cmake
