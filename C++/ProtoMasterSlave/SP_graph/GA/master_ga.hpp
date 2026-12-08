@@ -2,6 +2,8 @@
 #include "thread_pool.hpp"
 #include "unit.hpp"
 #include "matrix.hpp"
+#include <vector>
+#include <random>
 
 class MasterGA {
 private:
@@ -18,21 +20,15 @@ private:
     
     std::mt19937 masterGen;
 
+    Unit findBest(const std::vector<Unit>& sample) const;
+    Unit generateRandomPath();
+
 public:
     MasterGA(int pop_size, float mut, float cross, int max_iter,
-             const Math::matrix<double>& graph, int start, int end, int num_threads)
-        : population_size(pop_size), p_mutation(mut), p_crossover(cross),
-          max_iterations(max_iter),
-          pool(num_threads), distances(graph), start_node(start), end_node(end),
-          masterGen(std::random_device{}()) 
-    {}
+             const Math::matrix<double>& graph, int start, int end, int num_threads);
 
     void InitializePopulation();
     void Iteration();
     Unit run();
     Unit GetBest() const;
-    
-private:
-    Unit generateRandomPath();
-    Unit findBest(const std::vector<Unit>& sample) const;
 };

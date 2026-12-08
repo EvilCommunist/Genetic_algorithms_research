@@ -10,26 +10,25 @@ import (
 
 func main() {
 	// Значения по умолчанию (как в C++ версии)
-	islands := 4
-	islandPop := 100
+	slaves := 4
+	pop := 100
 	mutation := float32(0.3)
 	crossover := float32(0.7)
-	migrationGen := 20
 	maxIter := 150
 	borderMin := float32(-20.0)
 	borderMax := float32(20.0)
 
-	if len(os.Args) == 9 {
+	if len(os.Args) == 8 {
 		var err error
 
-		islands, err = strconv.Atoi(os.Args[1])
+		slaves, err = strconv.Atoi(os.Args[1])
 		if err != nil {
-			panic("Ошибка: islands должно быть целым числом")
+			panic("Ошибка: slaves должно быть целым числом")
 		}
 
-		islandPop, err = strconv.Atoi(os.Args[2])
+		pop, err = strconv.Atoi(os.Args[2])
 		if err != nil {
-			panic("Ошибка: island_pop должно быть целым числом")
+			panic("Ошибка: pop должно быть целым числом")
 		}
 
 		m, err := strconv.ParseFloat(os.Args[3], 32)
@@ -44,23 +43,18 @@ func main() {
 		}
 		crossover = float32(c)
 
-		migrationGen, err = strconv.Atoi(os.Args[5])
-		if err != nil {
-			panic("Ошибка: migration_gen должно быть целым числом")
-		}
-
-		maxIter, err = strconv.Atoi(os.Args[6])
+		maxIter, err = strconv.Atoi(os.Args[5])
 		if err != nil {
 			panic("Ошибка: max_iter должно быть целым числом")
 		}
 
-		bMin, err := strconv.ParseFloat(os.Args[7], 32)
+		bMin, err := strconv.ParseFloat(os.Args[6], 32)
 		if err != nil {
 			panic("Ошибка: border_min должно быть числом")
 		}
 		borderMin = float32(bMin)
 
-		bMax, err := strconv.ParseFloat(os.Args[8], 32)
+		bMax, err := strconv.ParseFloat(os.Args[7], 32)
 		if err != nil {
 			panic("Ошибка: border_max должно быть числом")
 		}
@@ -71,14 +65,14 @@ func main() {
 		os.Exit(1)
 	}
 
-	geneticAlg := ga.NewGA(
-		islands,
-		islandPop,
+	geneticAlg := ga.NewMasterGA(
+		pop,
 		mutation,
 		crossover,
-		migrationGen,
 		maxIter,
-		[2]float32{borderMin, borderMax},
+		borderMin,
+		borderMax,
+		slaves,
 	)
 
 	start := time.Now()

@@ -1,21 +1,20 @@
 #include "master_ga.hpp"
 #include <algorithm>
-#include <numeric>
+#include <unordered_set>
 
-void MasterGA::InitializePopulation() {
-    population.reserve(population_size);
-    for (int i = 0; i < population_size; i++) {
-        population.push_back(generateRandomPath());
-    }
+MasterGA::MasterGA(int pop_size, float mut, float cross, int max_iter,
+                   const Math::matrix<double>& graph, int start, int end, int num_threads)
+    : population_size(pop_size), p_mutation(mut), p_crossover(cross),
+      max_iterations(max_iter), pool(num_threads), distances(graph), 
+      start_node(start), end_node(end), masterGen(std::random_device{}()) 
+{
 }
 
 Unit MasterGA::generateRandomPath() {
     std::vector<int> path;
     path.push_back(start_node);
-    
     std::unordered_set<int> visited;
     visited.insert(start_node);
-    
     int current = start_node;
     size_t steps = 0;
     size_t max_steps = distances.rows() * 10;
@@ -44,7 +43,15 @@ Unit MasterGA::generateRandomPath() {
     return Unit(path, distances);
 }
 
+void MasterGA::InitializePopulation() {
+    population.reserve(population_size);
+    for (int i = 0; i < population_size; i++) {
+        population.push_back(generateRandomPath());
+    }
+}
+
 Unit MasterGA::findBest(const std::vector<Unit>& sample) const {
+    if (sample.empty()) return Unit({}, distances);
     Unit best = sample[0];
     for (const auto& ind : sample) {
         if (ind.Fitness() < best.Fitness()) best = ind;
@@ -58,7 +65,7 @@ void MasterGA::Iteration() {
 
     for (int i = 0; i < population_size; ++i) {
         selection_futures.push_back(pool.enqueue([this]() {
-            thread_local std::mt19937 localGen(masterGen()); 
+            thread_local std::mt19937 localGen(std::random_device{}());
             
             std::vector<Unit> contestants;
             std::uniform_int_distribution<size_t> idx_dist(0, population.size() - 1);
@@ -80,7 +87,7 @@ void MasterGA::Iteration() {
 
     for (size_t i = 0; i + 1 < selected.size(); i += 2) {
         offspring_futures.push_back(pool.enqueue([this, i, &selected]() {
-            thread_local std::mt19937 localGen(masterGen());
+            thread_local std::mt19937 localGen(std::random_device{}());
             Unit child = selected[i].MakeChild(selected[i+1], localGen, distances);
             
             std::uniform_real_distribution<float> mut_dist(0.0f, 1.0f);
@@ -89,9 +96,9 @@ void MasterGA::Iteration() {
             }
             return child;
         }));
-
+        
         offspring_futures.push_back(pool.enqueue([this, i, &selected]() {
-            thread_local std::mt19937 localGen(masterGen());
+            thread_local std::mt19937 localGen(std::random_device{}());
             Unit child = selected[i+1].MakeChild(selected[i], localGen, distances);
             
             std::uniform_real_distribution<float> mut_dist(0.0f, 1.0f);
@@ -102,8 +109,20 @@ void MasterGA::Iteration() {
         }));
     }
 
+    if (selected.size() % 2 != 0) {
+        offspring_futures.push_back(pool.enqueue([this, &selected]() {
+            thread_local std::mt19937 localGen(std::random_device{}());
+            Unit child = selected.back();
+            std::uniform_real_distribution<float> mut_dist(0.0f, 1.0f);
+            if (mut_dist(localGen) < p_mutation) {
+                child.Mutate(localGen, distances);
+            }
+            return child;
+        }));
+    }
+
     std::vector<Unit> offspring;
-    offspring.reserve(population_size);
+    offspring.reserve(offspring_futures.size());
     for (auto& fut : offspring_futures) {
         offspring.push_back(fut.get());
     }
@@ -115,20 +134,21 @@ void MasterGA::Iteration() {
         return a.Fitness() < b.Fitness();
     });
 
-    combined.erase(combined.begin() + population_size, combined.end());
+    if (combined.size() > population_size) {
+        combined.erase(combined.begin() + population_size, combined.end());
+    }
+    
     population = std::move(combined);
-}
-
-Unit MasterGA::GetBest() const {
-    return findBest(population);
 }
 
 Unit MasterGA::run() {
     InitializePopulation();
-    
     for (int i = 0; i < max_iterations; ++i) {
         Iteration();
     }
-    
     return GetBest();
+}
+
+Unit MasterGA::GetBest() const {
+    return findBest(population);
 }

@@ -14,8 +14,7 @@ find_package(Threads REQUIRED)
 add_executable(app 
     main.cpp
     GA/unit.cpp
-    GA/genetic_islands.cpp
-    GA/genetic_common.cpp
+    GA/master_ga.cpp
 )
 
 target_include_directories(app PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/GA)
